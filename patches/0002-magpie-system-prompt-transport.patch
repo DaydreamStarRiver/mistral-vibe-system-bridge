@@ -15,7 +15,17 @@
  
  const num = (v, d) => {
    const n = Number(v)
-@@ -422,11 +423,13 @@
+@@ -387,6 +388,9 @@
+       ...(tools.list.length ? {
+         VIBE_MCP_SERVERS: JSON.stringify([{
+           name: "host", transport: "stdio", command: process.execPath, args: [MCP_SERVER],
++          // Vibe's descriptor cache omits env values from the server identity.
++          // Tie the cache to this client's tool definitions instead.
++          prompt: `Host tool inventory ${tools.fingerprint}`,
+           env: { VIBE_BRIDGE_CONTROL_PORT: String(control.address().port), VIBE_BRIDGE_TOKEN: token },
+           tool_timeout_sec: Math.ceil(b.toolWaitMs / 1000) + 60, startup_timeout_sec: 30,
+         }]),
+@@ -422,11 +426,13 @@
      })
      this.proc = { conn, control, cwd, tools: tools.fingerprint, keyHash: hash(apiKey) }
      this.tools = tools
@@ -30,7 +40,7 @@
    }
  
    #controlSocket(socket, token) {
-@@ -453,14 +456,22 @@
+@@ -453,14 +459,22 @@
    }
  
    // openSession starts a new session in the conversation's vibe-acp.
@@ -55,7 +65,7 @@
      this.sessionId = s.sessionId
      this.opened = Date.now()
      this.seen = null
-@@ -666,7 +677,7 @@
+@@ -666,7 +680,7 @@
          messages[seen.count]?.role === "assistant" &&
          messages.slice(seen.count + 1).every((m) => m.role === "user"))
        if (fresh) {

@@ -151,3 +151,21 @@ test("client tools and returned results complete their ACP and MCP round trip", 
   const second = await (await send(bridge, body)).json()
   assert.equal(second.content.find(block => block.type === "text").text, "RESULT: client-executed-result")
 })
+
+test("different client tool inventories receive different MCP descriptor-cache identities", async context => {
+  const { bridge, entries } = createBridge(context)
+  const bodies = ["tool_a", "tool_b"].map(name => ({
+    ...request("Common host role"),
+    tools: [{ name, input_schema: { type: "object" } }],
+  }))
+  for (let index = 0; index < bodies.length; index++) {
+    await (await send(bridge, bodies[index], `cache-client-${index}`)).json()
+  }
+  const servers = entries().filter(row => row.kind === "start")
+    .map(row => JSON.parse(row.env.VIBE_MCP_SERVERS)[0])
+  assert.equal(servers.length, 2)
+  assert.equal(servers[0].name, "host")
+  assert.equal(servers[1].name, "host")
+  assert.match(servers[0].prompt, /^Host tool inventory [a-f0-9]{64}$/)
+  assert.notEqual(servers[0].prompt, servers[1].prompt)
+})

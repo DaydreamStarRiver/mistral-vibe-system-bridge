@@ -4,7 +4,7 @@ Pass a client application's system instructions through the Magpie Mistral Vibe 
 
 The upstream provider wraps the client's system text inside `<instructions>` in an ACP user message. This project supplies two patches that carry that text as session metadata and map it into `SessionOptions.system_prompt`, which is the same configuration type as the App Server's `agentConfig.systemPrompt`.
 
-This is an experimental source patch project. The local contract tests cover the real patched relay and the ACP runtime launch boundary. A complete Vibe installation with a live model still needs end-to-end acceptance before production use.
+This is an experimental source patch project. The contract tests cover the real patched relay and the ACP runtime launch boundary. Live acceptance on 2026-12-06 verified Chat Completions and Anthropic Messages system-instruction behavior, and a complete client tool/result round trip through Responses, using Magpie v0.1.5831 and v0.1.5832, Vibe 3.2.0, and a DeepSeek model. Individual client applications still need their own acceptance check.
 
 ## Request flow
 
@@ -36,6 +36,8 @@ The runtime retains its own core guidance and capability sections. A client's pr
 
 `upstream.lock.json` pins the source files and SHA-256 hashes used by the test preparation script. Other revisions require review and retesting.
 
+The deployment smoke tests used the unmodified Magpie v0.1.5831 and v0.1.5832 Docker images. The provider patch and Vibe runtime were stored in the persistent configuration volume and survived replacing the gateway container.
+
 ## Run the tests
 
 Install Python 3.12 or later, Node.js 22 or later, and Git. The test tooling uses their standard libraries and needs no Python packages or npm dependencies.
@@ -64,6 +66,21 @@ git apply /path/to/mistral-vibe-system-bridge/patches/0001-vibe-acp-host-system-
 Use `0002-magpie-system-prompt-transport.patch` for the Magpie plugins checkout. Build or install the patched Vibe checkout following its upstream instructions, then configure the provider's `VIBE_ACP_PATH` to that checkout's `vibe-acp` executable. Load the patched provider from its local source directory using Magpie's plugin installation flow. Validate a new conversation before routing normal client traffic through it.
 
 The generated files under `.cache/patched/vibe` are a minimal test source set. A runnable Vibe build requires the complete upstream checkout and its dependencies. A bundled executable can contain frozen Python modules, so changing a `.py` file beside it may have no effect. Use a source-installed executable or rebuild the bundle.
+
+### Installing against the published Vibe wheel
+
+For Linux, the published Vibe wheel includes the Python ACP sources and the compiled runtime. After preparing this project's sources, install it into a dedicated environment and apply the verified files there.
+
+```sh
+uv venv --python 3.14 .cache/runtime
+uv pip install --python .cache/runtime/bin/python --only-binary :all: --index-url https://pypi.org/simple mistral-vibe==3.2.0
+.cache/runtime/bin/python scripts/install_runtime_patch.py --prepared-root .cache/patched/vibe
+.cache/runtime/bin/vibe-acp --version
+```
+
+`install_runtime_patch.py` verifies the installed package version and the original ACP source hash before writing. It keeps a byte-for-byte backup alongside `agent.py` and supports repeating an already-completed installation. Run it with the environment's own Python so it locates the intended Vibe package.
+
+For Docker, create that environment inside a persistent bind mount and use its container-visible executable path as `VIBE_ACP_PATH`. Install the patched provider from a separate local artifact directory. This keeps both the runtime and provider selection available after a container replacement. Keep plugin updates manual while using a local source patch.
 
 For rollback, point the provider back to the original executable and original plugin artifact, then create a new conversation. For source checkouts, `git apply --reverse --check` followed by `git apply --reverse` can remove each patch after checking for local changes.
 
@@ -110,12 +127,15 @@ The mapping operates on protocol fields. Clients that send system instructions t
 
 System text changes produce a new relay conversation through the upstream conversation fingerprint. Sessions and client scopes keep independent prompts. Responses `developer` messages inserted mid-conversation may already have been converted to reminder text by Magpie before this provider sees them. Preserving the full sequence of distinct `system` and `developer` roles requires additional gateway work.
 
-The patch does not address Vibe's MCP descriptor-cache behavior. Applications with different tool inventories need a separate acceptance check for stale descriptors. The patch changes local prompt transport. Provider authentication, service-side policies, model access, and metering remain governed by the upstream service.
+Each client tool inventory contributes its schema fingerprint to the MCP server's usage hint. Vibe includes this hint in its descriptor-cache identity, so two clients with different tool definitions get distinct cached descriptors while keeping the `host` tool namespace. This avoids a previous tool list being reused when a different application connects.
+
+The patch changes local prompt transport and the host tool-cache identity. Provider authentication, service-side policies, model access, and metering remain governed by the upstream service.
 
 ## Repository layout
 
 - `patches/` contains the two reviewable upstream diffs.
 - `scripts/prepare.py` downloads verified test sources and materializes the patches.
+- `scripts/install_runtime_patch.py` applies the prepared ACP files to a verified Vibe wheel installation.
 - `tests/` checks metadata validation, the actual ACP launch arguments, client isolation, unsupported peers, session reuse, and the client tool/result round trip.
 - `upstream.lock.json` records exact upstream commits and file hashes.
 - `.github/workflows/ci.yml` runs the tests on Linux and Windows.
