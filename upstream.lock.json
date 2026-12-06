@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "upstreams": {
+    "vibe": {
+      "repository": "https://github.com/mistralai/mistral-vibe",
+      "commit": "4f1f29beb9586757b1015728913f842bfb1f9def",
+      "files": {
+        "vibe/acp/agent.py": "5ed922d0ae20d3cab2022b760ff263b38a0c64e568a3c0e57689641895051fa5",
+        "vibe/app_server/local.py": "103b17ee4569a95772c81edfa3023c26ce9ec559d056d5d0e1770eb8bdc4bf0e",
+        "vibe/app_server/protocol.py": "22fe455bf95d1990af701f011bc2e31857ac918d456b4615e6e79780901cc076",
+        "LICENSE": "3375b98d59c50073c1ea6667fda7df54d122f4e8c67d1ae2fb7afdfe311abf27",
+        "pyproject.toml": "2c0df2b3d2e980d39af6fb4dfc2a1586b19beeba35c5dcb3bbf59eaa0a77abe5"
+      }
+    },
+    "magpie-plugin": {
+      "repository": "https://github.com/magpie-community/plugins",
+      "commit": "1e710d1d24494dfe1a0969dca9d5e244f049e6b5",
+      "files": {
+        "packages/mistral-vibe/index.mjs": "9ed412d6c36ce79356bed3b139bd2bd4fcf1990597e1d7d21635d5b9c03f3612",
+        "packages/mistral-vibe/anthropic.mjs": "c659649febb36bb55a5bd2d07b53126b9419333200f9514313ecb8159626285b",
+        "packages/mistral-vibe/relay.mjs": "aa5502524d48b0322d544597e181a15acd0ad019d90558c554d5149ddd8f2292",
+        "packages/mistral-vibe/acp.mjs": "aa9053a0906c5ea80649cf1b4b11639fadac5142b163b31efa84c3572e3f2461",
+        "packages/mistral-vibe/mcp-server.mjs": "aad0f8b744bf7f3a5e714dd24c69adf512bd91e65d429f6a7aecfdf7ade755d8",
+        "packages/mistral-vibe/mistral-vibe.test.mjs": "c0547ab81e72c0a2df5b37b35d4e99066be1965ba08c5e0d7c0db31107022963",
+        "packages/mistral-vibe/install.mjs": "1d7c8e89836c2c2beebaef5c335172fc0a929e95ea9033c20bf3acf598b61a91",
+        "packages/mistral-vibe/package.json": "7874a373413bb3f71212d820eca6c56ff1053fe8a7f49ca380b211896b7f123c",
+        "packages/mistral-vibe/platform.mjs": "1970867759dabfec079408ddb86ccab137cedd9d48faf7590f51906b8aec5dcf",
+        "packages/mistral-vibe/signin.mjs": "fff9142337f928f63a7ea583996407ea612d1e2894ecf63bdbde74d22e9ff962",
+        "packages/mistral-vibe/usage.mjs": "52a43317005715dd23d2bce14f5ef1c812a48779bde2b574613a49ec79cb776d",
+        "packages/mistral-vibe/opencode.mjs": "393d67697ed13d7985f46f15da9e46654085145be848a93a31cbf7174771e232",
+        "packages/mistral-vibe/opencode2.mjs": "e2cd50b76efa234e5176523ad191d222ad92ef98acbf7f7add7261f5d4794459",
+        "packages/mistral-vibe/NOTICE.md": "d99d2dbeb13052e6fe6bac0cc71594e5e025507c9774bea0533b46f19f32d568",
+        "packages/mistral-vibe/LICENSE": "530a2ce984e23ed03b6890c2a58ab4ad1ad0d83686d73640ebe510e25c4fdfb5",
+        "packages/mistral-vibe/test/fake-vibe-acp.mjs": "454548738e3957edd24faa4195da50a695c0266b77ff81c39cb84cd9806f4250",
+        "packages/mistral-vibe/test/model-catalog.json": "e1c1768852c43aded829c5df4b08b578be51ad4df28a17a046cc374e7b3f82a1"
+      }
+    }
+  }
+}

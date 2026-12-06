@@ -1,0 +1,16 @@
+Mistral Vibe System Bridge contains patches for the following upstream projects.
+
+Mistral Vibe
+https://github.com/mistralai/mistral-vibe
+Apache License 2.0. See LICENSES/Apache-2.0.txt.
+Patches modify its ACP adapter to accept session-specific system instructions.
+
+Magpie community Mistral Vibe provider
+https://github.com/magpie-community/plugins/tree/main/packages/mistral-vibe
+MIT License. See LICENSES/magpie-plugin-MIT.txt.
+Patches modify its relay to transport system instructions as session metadata.
+
+Original tooling, documentation, and tests in this repository use the MIT
+license in LICENSE. Upstream patch context and upstream-derived files retain
+their original copyright and license terms. This project is independently
+maintained and has no affiliation with the upstream projects.

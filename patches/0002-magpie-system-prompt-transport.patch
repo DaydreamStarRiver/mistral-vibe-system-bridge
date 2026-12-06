@@ -1,0 +1,78 @@
+--- a/packages/mistral-vibe/relay.mjs
++++ b/packages/mistral-vibe/relay.mjs
+@@ -25,12 +25,13 @@
+ import { randomBytes } from "node:crypto"
+ import { AcpConnection, AcpError, spawnAcp } from "./acp.mjs"
+ import {
+-  Writer, jsonError, conversationKey, freshPrompt, hash, hashMessages, nextPrompt, toolsOf, blocksOf,
++  Writer, jsonError, systemText, conversationKey, freshPrompt, hash, hashMessages, nextPrompt, toolsOf, blocksOf,
+ } from "./anthropic.mjs"
+ import { command } from "./platform.mjs"
+ 
+ const MCP_SERVER = fileURLToPath(new URL("./mcp-server.mjs", import.meta.url))
+ const MCP_PREFIX = "mcp_host."
++const SYSTEM_BRIDGE = "vibe-system-bridge"
+ 
+ const num = (v, d) => {
+   const n = Number(v)
+@@ -422,11 +423,13 @@
+     })
+     this.proc = { conn, control, cwd, tools: tools.fingerprint, keyHash: hash(apiKey) }
+     this.tools = tools
+-    await conn.request("initialize", {
++    const initialized = await conn.request("initialize", {
+       protocolVersion: 1,
+       clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
+       clientInfo: { name: "opencode-mistral-vibe-auth", version: b.version },
+     }, 60_000)
++    const capability = initialized?._meta?.[SYSTEM_BRIDGE]
++    this.proc.supportsSystemPrompt = capability?.version === 1 && capability?.systemPrompt === "override"
+   }
+ 
+   #controlSocket(socket, token) {
+@@ -453,14 +456,22 @@
+   }
+ 
+   // openSession starts a new session in the conversation's vibe-acp.
+-  async openSession() {
++  async openSession(system) {
+     const conn = this.proc.conn
++    const supplied = system.trim().length > 0
++    if (supplied && !this.proc.supportsSystemPrompt) {
++      const error = new Error("vibe-acp does not advertise vibe-system-bridge v1; install the matching ACP patch")
++      error.status = 503
++      throw error
++    }
+     if (this.sessionId) {
+       const old = this.sessionId
+       this.sessionId = null
+       try { await conn.request("session/close", { sessionId: old }, 10_000) } catch {}
+     }
+-    const s = await conn.request("session/new", { cwd: this.proc.cwd, mcpServers: [] }, 60_000)
++    const params = { cwd: this.proc.cwd, mcpServers: [] }
++    if (supplied) params._meta = { [SYSTEM_BRIDGE]: { version: 1, systemPrompt: system } }
++    const s = await conn.request("session/new", params, 60_000)
+     this.sessionId = s.sessionId
+     this.opened = Date.now()
+     this.seen = null
+@@ -666,7 +677,7 @@
+         messages[seen.count]?.role === "assistant" &&
+         messages.slice(seen.count + 1).every((m) => m.role === "user"))
+       if (fresh) {
+-        await conv.openSession()
++        await conv.openSession(systemText(body))
+         prompt = freshPrompt(body, tools)
+       } else {
+         prompt = nextPrompt(messages.slice(seen.count + 1))
+--- a/packages/mistral-vibe/anthropic.mjs
++++ b/packages/mistral-vibe/anthropic.mjs
+@@ -159,8 +159,7 @@
+   const messages = Array.isArray(body.messages) ? body.messages : []
+   const last = messages[messages.length - 1]
+   const parts = []
+-  const system = systemText(body)
+-  if (system) parts.push(`<instructions>\n${system}\n</instructions>`)
++  // The relay supplies systemText(body) through session/new metadata.
+   const doc = toolsDoc(tools)
+   if (doc) parts.push(`<tools>\n${doc}\n</tools>`)
+   const history = messages.slice(0, -1).map((m) => `[${m.role}]\n${renderMessage(m)}`).filter((t) => t.trim())

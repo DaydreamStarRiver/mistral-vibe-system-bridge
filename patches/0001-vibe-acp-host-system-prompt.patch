@@ -1,0 +1,100 @@
+--- a/vibe/acp/agent.py
++++ b/vibe/acp/agent.py
+@@ -96,6 +96,7 @@
+     from_public_error,
+     is_usage_limit,
+ )
++from vibe.acp.host_system_prompt import BRIDGE_META_KEY, parse_host_system_prompt
+ from vibe.acp.models import (
+     ConfigSchemaResponse,
+     ConnectorAuthUrlResponse,
+@@ -657,6 +658,9 @@
+                 version=__version__,
+             ),
+             auth_methods=cast(Any, auth_methods),
++            field_meta={
++                BRIDGE_META_KEY: {"version": 1, "systemPrompt": "override"},
++            },
+         )
+ 
+     @override
+@@ -676,12 +680,16 @@
+         | None = None,
+         **kwargs: Any,
+     ) -> NewSessionResponse:
+-        del kwargs
++        try:
++            system_prompt = parse_host_system_prompt(kwargs)
++        except ValueError as error:
++            raise InvalidRequestError(str(error)) from error
+         session = await self._create_session(
+             Path(cwd),
+             NewSessionIntent(),
+             workspace_roots=additional_directories,
+             mcp_servers=mcp_servers,
++            system_prompt=system_prompt,
+         )
+         modes, _ = self._mode_state(session)
+         self._send_usage_update(session)
+@@ -703,13 +711,17 @@
+         additional_directories: list[str] | None = None,
+         **kwargs: Any,
+     ) -> LoadSessionResponse | None:
+-        del kwargs
++        try:
++            system_prompt = parse_host_system_prompt(kwargs)
++        except ValueError as error:
++            raise InvalidRequestError(str(error)) from error
+         session = await self._create_session(
+             Path(cwd),
+             ResumeSessionIntent(session_id),
+             acp_session_id=session_id,
+             workspace_roots=additional_directories,
+             mcp_servers=mcp_servers,
++            system_prompt=system_prompt,
+         )
+         await self._load_complete_history(session)
+         for update in replay_session_updates(session.app_server.state):
+@@ -731,6 +743,7 @@
+         workspace_roots: list[str] | None = None,
+         mcp_servers: list[HttpMcpServer | SseMcpServer | McpServerStdio | AcpMcpServer]
+         | None = None,
++        system_prompt: str | None = None,
+     ) -> AcpSession:
+         client_tool_handler = AcpClientToolHandler(self.client)
+         try:
+@@ -744,6 +757,7 @@
+                     client=self._client_descriptor(),
+                     session_options=SessionOptions(
+                         cwd=str(cwd),
++                        system_prompt=system_prompt,
+                         workspace_roots=workspace_roots or [],
+                         disabled_tools=disabled_tools,
+                         mcp_servers=_project_acp_mcp_servers(mcp_servers or []),
+--- /dev/null
++++ b/vibe/acp/host_system_prompt.py
+@@ -0,0 +1,24 @@
++"""Optional host-authored system instructions carried by a local ACP extension."""
++
++from collections.abc import Mapping
++
++BRIDGE_META_KEY = "vibe-system-bridge"
++
++
++def parse_host_system_prompt(metadata: Mapping[str, object]) -> str | None:
++    """Parse metadata after the ACP SDK expands the request's ``_meta`` field.
++
++    Omission preserves the upstream agent's prompt. Present but malformed
++    metadata is rejected before a session starts. The text stays unchanged.
++    """
++    if BRIDGE_META_KEY not in metadata:
++        return None
++    envelope = metadata[BRIDGE_META_KEY]
++    if not isinstance(envelope, Mapping):
++        raise ValueError("System bridge metadata must be an object")
++    if type(envelope.get("version")) is not int or envelope["version"] != 1:
++        raise ValueError("Unsupported system bridge version")
++    text = envelope.get("systemPrompt")
++    if not isinstance(text, str) or not text.strip():
++        raise ValueError("System bridge requires a nonblank systemPrompt string")
++    return text

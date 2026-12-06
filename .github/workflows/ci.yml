@@ -1,0 +1,34 @@
+name: Verify system prompt transport
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-contract:
+    name: Python and ACP relay on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Materialize pinned upstream sources
+        run: python scripts/prepare.py
+      - name: Verify ACP runtime handoff
+        run: python -m unittest discover -s tests -v
+      - name: Verify the real relay against the offline ACP and MCP peer
+        run: npm test
+      - name: Check patch whitespace
+        run: git diff --check
