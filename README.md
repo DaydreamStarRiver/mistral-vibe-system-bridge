@@ -1,5 +1,7 @@
 # Mistral Vibe System Bridge
 
+简体中文 | [English](README.en.md)
+
 让第三方客户端通过 Magpie 使用 Mistral Vibe 时，能够把自己的系统提示词传入 Vibe 运行时的 `system_prompt` 字段。
 
 上游 Magpie Vibe 插件会将客户端的系统提示词包在 `<instructions>` 中，作为 ACP 用户消息的一部分发送。本项目提供两份补丁，将这段文本改为通过会话元数据传递，再映射到 `SessionOptions.system_prompt`。该配置类型与 Vibe App Server 的 `agentConfig.systemPrompt` 相同，文本由 Vibe 运行时组装进模型的系统消息。
